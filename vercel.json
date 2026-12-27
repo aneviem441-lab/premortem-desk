@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "cleanUrls": false,
+  "rewrites": [
+    {
+      "source": "/tonconnect-manifest.json",
+      "destination": "/api/pay?action=manifest"
+    },
+    {
+      "source": "/api/pay/:action",
+      "destination": "/api/pay?action=:action"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/tonconnect-manifest.json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ]
+}

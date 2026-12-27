@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PreMortem — pre-trade stress test for 24/7 tokenized US stocks</title>
+<meta name="description" content="Describe a trade in plain English. PreMortem retrieves historically similar setups, replays stress scenarios on your exact position, prices execution on live Bitget order books and writes a pre-mortem memo. You make the call.">
+<meta property="og:title" content="PreMortem — stress-test a trade before you take it">
+<meta property="og:description" content="AI trading desk for tokenized US stocks (rTokens) and stock perps on Bitget: historical analogs, stress tests, live execution costs, pre-mortem memo. Human decides.">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e13'/%3E%3Cpath d='M6 22 L13 15 L18 19 L26 9' stroke='%23f5a524' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='9' r='2.5' fill='%23ff5d5d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0e13; --panel:#11161e; --panel2:#151b24; --border:#1f2833; --grid:#1c2430; --text:#e7edf3; --muted:#8b98a7; --faint:#5d6977;
+  --accent:#f5a524; --line:#7aa7ff; --good:#2fd18b; --bad:#ff5d5d; --warn:#ffb03a; --hedge:#e8c547; --pass:#2fd18b;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace; --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+a{color:var(--accent)} button{font-family:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(11,14,19,.92);backdrop-filter:blur(8px);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.2px}
+.brand svg{flex:none}
+.brand .tag{font-weight:500;font-size:12.5px;color:var(--muted);letter-spacing:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--muted);background:var(--panel)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)} .pill .dot.on{background:var(--good);box-shadow:0 0 0 3px rgba(47,209,139,.15)} .pill .dot.off{background:var(--bad)}
+.btn-pill{cursor:pointer} .btn-pill:hover{border-color:var(--accent);color:var(--text)}
+.tabs{display:flex;gap:2px;padding:0 22px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabs button{background:none;border:0;color:var(--muted);padding:12px 14px;font-size:13.5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.active{color:var(--text);border-bottom-color:var(--accent)} .tabs button:hover{color:var(--text)}
+main{max-width:1280px;margin:0 auto;padding:18px 22px 40px}
+.tab{display:none} .tab.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0;font-size:14px;font-weight:700;letter-spacing:.1px}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:12px}
+.caption{color:var(--muted);font-size:12px;margin:8px 0 0}
+.ask label{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+.askrow{display:flex;gap:10px;align-items:stretch}
+textarea,input,select{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:10px 12px;font:inherit;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+#idea{flex:1;resize:vertical;min-height:52px;font-size:15px}
+button.primary,.btn{background:var(--accent);color:#16110a;border:0;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+button.primary:hover{filter:brightness(1.08)} button.primary:disabled{opacity:.6;cursor:wait}
+.btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn-ghost:hover{border-color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.chip:hover{color:var(--text);border-color:var(--accent)}
+.parse-note{margin-top:10px;font-size:12.5px;color:var(--muted)} .parse-note b{color:var(--text)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.col-main,.col-side{min-width:0}
+select,input,textarea{max-width:100%}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.col-side{order:-1}}
+.verdict{display:flex;gap:16px;align-items:flex-start;border-left:4px solid var(--faint)}
+.verdict .lv{font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:1px;min-width:120px}
+.verdict ul{margin:4px 0 0;padding-left:18px;color:var(--text)} .verdict li{margin:2px 0}
+.verdict .vh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.v-PASS{border-left-color:var(--pass)} .v-PASS .lv{color:var(--pass)}
+.v-HEDGE{border-left-color:var(--hedge)} .v-HEDGE .lv{color:var(--hedge)}
+.v-RESIZE{border-left-color:var(--warn)} .v-RESIZE .lv{color:var(--warn)}
+.v-RETHINK{border-left-color:var(--bad)} .v-RETHINK .lv{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 11px;min-width:0}
+.kpi .k{font-size:11.5px;color:var(--muted)} .kpi .v{font-family:var(--mono);font-size:18px;font-weight:600;margin-top:2px;white-space:nowrap} .kpi .s{font-size:11px;color:var(--faint)}
+.kpi .v.bad{color:var(--bad)} .kpi .v.good{color:var(--good)} .kpi .v.warn{color:var(--warn)}
+svg text.ax{fill:var(--muted);font-size:11px;font-family:var(--mono)} svg text.lvl{font-size:11px;font-family:var(--mono);font-weight:600} svg text.endl{fill:var(--text);font-size:11px;font-family:var(--mono)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+.tbl{overflow-x:auto}
+th{color:var(--muted);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px}
+td{padding:8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+td .note{color:var(--muted);font-size:12px}
+.neg{color:var(--bad)} .pos{color:var(--good)} .mut{color:var(--muted)}
+.memo #memo p{margin:0 0 10px} .memo #memo ol,.memo #memo ul{margin:0 0 10px;padding-left:20px} .memo #memo li{margin:4px 0}
+.ground{margin-top:8px;font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px}
+.ground .ok{color:var(--good)} .ground .ko{color:var(--bad)}
+.decide-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .decide-row input{flex:1;min-width:180px}
+.decide-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 13px;font-weight:600;cursor:pointer}
+.decide-row button.primary{background:var(--accent);color:#16110a;border:0}
+form#spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+form#spec label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+form#spec input,form#spec select{padding:7px 9px;font-size:13px;width:100%}
+form#spec .full{grid-column:1/-1}
+form#spec button{grid-column:1/-1;margin-top:4px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px}
+.kv .k{color:var(--muted)} .kv .v{font-family:var(--mono);text-align:right}
+.kv .hr{grid-column:1/-1;border-top:1px solid var(--grid);margin:4px 0}
+.src{font-size:11px;color:var(--faint);margin-top:8px}
+.an-row{display:grid;grid-template-columns:86px 1fr 70px;gap:6px;font-family:var(--mono);font-size:12px;padding:4px 0;border-bottom:1px solid var(--grid)}
+.an-row .bar{height:6px;border-radius:3px;margin-top:6px;background:var(--accent);opacity:.7}
+.tagx{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:5px;border:1px solid var(--border);color:var(--muted);margin-left:4px;font-family:var(--sans)}
+.loading{color:var(--muted);padding:20px 0}
+.hero-case{display:grid;grid-template-columns:1.2fr 1fr;gap:14px} @media (max-width:900px){.hero-case{grid-template-columns:1fr}}
+.step{display:flex;gap:12px;margin-bottom:14px} .step .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--mono);color:var(--accent)}
+.step h4{margin:2px 0 6px;font-size:14.5px} .step p{margin:0 0 8px;color:var(--text)}
+.quote{background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;font-size:14px}
+.big{font-family:var(--mono);font-size:26px;font-weight:700}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat .lbl{color:var(--muted);font-size:12px} .stat .val{font-family:var(--mono);font-size:24px;font-weight:700;margin:4px 0} .stat .cmp{font-size:12px;color:var(--muted)}
+.prose{max-width:860px} .prose p,.prose li{color:var(--text)} .prose h2{font-size:18px;margin:22px 0 8px} .prose h3{font-size:15px;margin:18px 0 6px} .prose code{font-family:var(--mono);font-size:12.5px;background:var(--panel2);padding:1px 5px;border-radius:5px}
+.prose table{margin:8px 0 14px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:520px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px} dialog input,dialog select{width:100%}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+footer{max-width:1280px;margin:0 auto;padding:10px 22px 30px;color:var(--faint);font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:30px}
+@media (max-width:640px){.top{padding:12px 16px}.brand .tag{display:none}main{padding:14px 16px 30px}.tabs{padding:0 10px}.askrow{flex-direction:column}.verdict{flex-direction:column;gap:6px}}
+
+/* Pro Desk & TON Mainnet Checkout */
+.pill.pro-btn{border-color:rgba(245,165,36,.45);color:var(--text);background:linear-gradient(135deg,rgba(245,165,36,.16),rgba(17,22,30,.95))}
+.pill.pro-btn.pro-on{border-color:rgba(47,209,139,.45);background:rgba(47,209,139,.12);color:var(--good)}
+.pay-lock{margin-top:12px;padding:16px;border:1px solid rgba(245,165,36,.35);border-radius:12px;background:linear-gradient(180deg,rgba(245,165,36,.08),rgba(21,27,36,.95))}
+.pay-lock-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:4px}
+.pay-lock-p{margin:0 0 8px;color:var(--text);font-size:13.5px}
+.pay-lock-meta{font-size:11.5px;color:var(--muted);margin-bottom:12px;word-break:break-all}
+.pay-lock-meta code{font-family:var(--mono);background:var(--panel);padding:2px 6px;border-radius:5px;color:var(--text)}
+.pay-lock-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pay-lock-btns button{padding:9px 14px;border-radius:9px;font-weight:600;cursor:pointer;font-size:13px}
+.pay-lock-btns button.primary{background:var(--accent);color:#16110a;border:0}
+.pay-lock-btns button.btn-ghost{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+dialog#pay-dlg{max-width:680px}
+.pay-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
+@media (max-width:600px){.pay-plans{grid-template-columns:1fr}}
+.pay-plan{text-align:left;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);cursor:pointer}
+.pay-plan.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:rgba(245,165,36,.08)}
+.pay-plan-t{font-weight:700;font-size:13.5px;margin-bottom:2px}
+.pay-plan-p{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.pay-plan-p .mut{font-size:12px;font-weight:400;color:var(--muted)}
+.pay-plan-d{font-size:12px;color:var(--muted);line-height:1.4}
+.pay-grid{display:grid;grid-template-columns:180px 1fr;gap:16px;align-items:start;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px}
+@media (max-width:600px){.pay-grid{grid-template-columns:1fr}}
+.pay-qr{text-align:center}
+.pay-qr svg{max-width:170px;height:auto;display:block;margin:0 auto}
+.pay-qr-cap{font-size:11px;color:var(--muted);margin-top:6px}
+.pay-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:3px 0}
+.pay-row .k{color:var(--muted)}
+.pay-field{margin-top:8px}
+.pay-field label{margin:0 0 3px;font-size:11.5px;color:var(--muted)}
+.pay-copy{display:flex;gap:6px;align-items:center}
+.pay-copy code{flex:1;font-family:var(--mono);font-size:11.5px;background:var(--bg);border:1px solid var(--border);padding:6px 8px;border-radius:7px;word-break:break-all;color:var(--text)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:7px;background:var(--panel);border:1px solid var(--border);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn-sm:hover{border-color:var(--accent)}
+.pay-actions{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.pay-actions button.primary{background:var(--accent);color:#16110a;border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13.5px}
+.pay-links{display:flex;gap:8px;flex-wrap:wrap}
+.btn-link{display:inline-flex;align-items:center;padding:7px 11px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;color:var(--text);text-decoration:none;background:var(--panel)}
+.btn-link:hover{border-color:var(--accent);color:var(--accent)}
+.pay-status{margin-top:12px;padding:10px 12px;border-radius:9px;font-size:12.5px;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.pay-status.ok{border-color:rgba(47,209,139,.45);background:rgba(47,209,139,.1);color:var(--good)}
+.pay-status.err{border-color:rgba(255,93,93,.45);background:rgba(255,93,93,.1);color:var(--bad)}
+.memo-export{margin-top:10px;display:flex;gap:8px;align-items:center}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#151b24"/><path d="M6 22 L13 15 L18 19 L26 9" stroke="#f5a524" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="9" r="2.5" fill="#ff5d5d"/></svg>
+    PreMortem <span class="tag">stress-test a trade before you take it · tokenized US stocks, 24/7</span>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-data"><span class="dot"></span>Bitget feed…</span>
+    <button class="pill btn-pill" id="pill-llm" title="Connect an LLM (optional)"><span class="dot"></span>LLM: offline parser</button>
+    <button class="pill btn-pill" id="pill-wallet" title="Connect your TON wallet via TON Connect"><span class="dot"></span>Connect TON Wallet</button>
+    <button class="pill btn-pill pro-btn" id="pill-pro" title="Unlock PreMortem Pro on TON Mainnet"><span class="dot" style="background:var(--accent)"></span>Unlock Pro · 2 TON</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="desk" class="active">Desk</button>
+  <button data-tab="case">Case study: DeepSeek Monday</button>
+  <button data-tab="validation">Validation</button>
+  <button data-tab="journal">Journal</button>
+  <button data-tab="method">How it works</button>
+</nav>
+<main>
+  <section id="tab-desk" class="tab active">
+    <div class="card ask">
+      <label for="idea">Describe the trade you're about to take</label>
+      <div class="askrow">
+        <textarea id="idea" rows="2" placeholder="e.g. Long NVDA 3x over the weekend with $2k margin, account $10k"></textarea>
+        <button id="run" class="primary">Run pre-mortem</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="parse-note" id="parse-note"></div>
+    </div>
+    <div class="grid">
+      <div class="col-main">
+        <div id="verdict" class="card verdict"><div class="loading">Loading 10 years of daily data…</div></div>
+        <div id="kpis" class="kpis"></div>
+        <div class="card"><div class="card-h"><h3>Where similar setups went</h3><span class="sub" id="cone-sub"></span></div><div id="cone"></div><p class="caption" id="cone-cap"></p></div>
+        <div class="card"><div class="card-h"><h3>Return on your margin across the analogs</h3><span class="sub" id="hist-sub"></span></div><div id="hist"></div></div>
+        <div class="card"><div class="card-h"><h3>Stress tests on your exact position</h3><span class="sub">historical worst cases, look-ahead free</span></div><div id="stress"></div></div>
+        <div class="card memo"><div class="card-h"><h3>Pre-mortem memo</h3><span class="sub" id="memo-src"></span></div><div id="memo"></div><div id="ground" class="ground"></div></div>
+        <div class="card decide">
+          <h3>Your call</h3>
+          <p class="sub" style="margin:4px 0 0">PreMortem never places orders. Log the decision and the journal checks the outcome against live Bitget prices later.</p>
+          <div class="decide-row"><input id="note" placeholder="Optional note: why?"><button data-dec="take">Take as planned</button><button data-dec="resize" class="primary">Take resized</button><button data-dec="skip">Skip</button></div>
+          <div id="decide-msg" class="sub" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <aside class="col-side">
+        <div class="card"><div class="card-h"><h3>Trade spec</h3><span class="sub">edit and re-run</span></div><form id="spec" autocomplete="off"></form></div>
+        <div class="card"><div class="card-h"><h3>Live on Bitget</h3><span class="sub" id="live-ts"></span></div><div id="live"><div class="sub">Connecting…</div></div></div>
+        <div class="card"><div class="card-h"><h3>Market state</h3><span class="sub" id="state-sub"></span></div><div id="state"></div></div>
+        <div class="card"><div class="card-h"><h3>Closest analogs</h3><span class="sub" id="an-sub"></span></div><div id="analogs"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-case" class="tab"><div class="loading">Replaying…</div></section>
+  <section id="tab-validation" class="tab"><div class="loading">Loading validation…</div></section>
+  <section id="tab-journal" class="tab"></section>
+
+  <section id="tab-method" class="tab">
+    <div class="prose">
+      <h2>What PreMortem does</h2>
+      <p>Most trading copilots tell you <em>what</em> to trade. PreMortem asks a different question before you click buy: <strong>if this trade goes wrong, how does it go wrong, and how much does it cost?</strong> You describe the idea in plain English. The desk turns it into a position, finds the moments in the last ten years that looked most like today for that stock, replays your exact position through them (leverage, stop, take-profit, liquidation, fees, funding, slippage), adds stress tests, and writes a pre-mortem. You make the decision, and the journal checks the outcome later.</p>
+      <p>Tokenized US stocks (Bitget rTokens) and US-stock perpetuals trade 24/7, but the underlying stock only reprices when NYSE opens. So the risk a weekend or overnight holder carries is concentrated in the <strong>gap</strong>, which no stop can protect. PreMortem models that explicitly: weekend-only analogs, gap-through stop fills, the share of losses that came from the opening gap, and the beta of Monday's gap to BTC's weekend move.</p>
+      <h2>Pipeline</h2>
+      <ol>
+        <li><strong>Parse.</strong> Free text becomes a JSON trade spec: ticker, side, instrument (rToken spot or USDT perp), leverage, margin, horizon (N days, weekend, overnight, through earnings), stop, target, account size, risk budget and context (after a drop, at highs). It runs offline with a rule-based parser. With an LLM connected (Qwen through Bitget's hackathon endpoint, any OpenAI-compatible model, or Claude), the model produces the same schema and the result is validated.</li>
+        <li><strong>Retrieve analogs.</strong> For every past trading day the desk computes the state: 5- and 20-day return, 20-day realized volatility, distance from the 52-week high, S&amp;P 500 20-day trend, VIX, and BTC's 7-day return (weighted higher for COIN, MSTR and HOOD). It keeps the 40–220 nearest days by weighted standardized distance, spaced apart to avoid overlapping windows. It is <strong>event-aware</strong>: if an earnings release falls inside your window, only windows that also contained earnings qualify, and vice versa. Weekend trades only match Friday-to-Monday windows.</li>
+        <li><strong>Replay your position.</strong> Each analog is simulated day by day using opens, highs, lows and closes. A stop fills at the open if price gaps through it. Liquidation uses isolated margin (1/leverage − 1% maintenance). Costs include taker fees from Bitget's contract spec, slippage walked through the live order book for your size, and funding over the calendar days held.</li>
+        <li><strong>Calibrate the tail.</strong> 40–220 analogs give thin empirical tails, so the downside is stretched by a factor k (1.25, or 1.4 when earnings fall in the window). k was fit on walk-forward data from 2018–2022 only and then tested on 2023–2026. See Validation.</li>
+        <li><strong>Stress tests.</strong> The same position is replayed through the worst opening gap, the worst adverse path over your horizon, the Feb–Mar 2020 crash, the worst earnings reaction, a ±10% BTC weekend shock (via the estimated beta), and the distance to liquidation. All of them use only data available at the decision date.</li>
+        <li><strong>Verdict and sizing.</strong> The verdict is PASS, HEDGE, RESIZE or RETHINK, set by deterministic rules on CVaR95 versus your risk budget, liquidation frequency, event risk and stress wipe-outs. The sizing search finds the largest margin, or the lowest leverage, that fits your budget.</li>
+        <li><strong>Memo.</strong> The memo is written from a FACTS object, the only numbers the writer may use. Without an LLM it comes from a deterministic template. With an LLM, every number in the text is checked against FACTS and anything untraceable is flagged in red under the memo.</li>
+      </ol>
+      <h2>Data sources</h2>
+      <table>
+        <tr><th>Data</th><th>Source</th><th>Used for</th></tr>
+        <tr><td>rToken and USDT-perp tickers, order books, funding rate, contract spec (taker fee, funding interval)</td><td>Bitget public API v2, live from your browser</td><td>Execution cost, slippage for your size, weekend drift vs. NYSE close</td></tr>
+        <tr><td>Earnings calendar (release date and before/after-market timing, 2015–2026)</td><td><code>bitget-mcp-server</code> (agent.bitget.com/mcp), equity_calendar</td><td>Event-aware analogs, earnings stress, upcoming-earnings warning</td></tr>
+        <tr><td>Daily OHLC for 16 US stocks and ETFs listed as Bitget rTokens and perps, plus VIX, BTC and ETH (2015–2026)</td><td>Public daily history (Yahoo Finance chart API), split-adjusted, snapshot</td><td>Analog states, forward paths, stress tests</td></tr>
+      </table>
+      <h2>Assumptions and limits</h2>
+      <ul>
+        <li>Daily bars. Intraday ordering of high and low is unknown, so when a stop and a target are both touched on the same day the stop is assumed first (conservative).</li>
+        <li>The underlying stock's history stands in for rToken and perp behaviour. Weekend drift of the 24/7 instruments is shown live, but rToken history is too short for analogs.</li>
+        <li>Maintenance margin is assumed at 1%. Spot rToken taker fee is assumed at 0.10%. Both are editable in the code.</li>
+        <li>Analog risk is not a forecast of direction. Validation shows P(loss) is near a coin flip (Brier ≈ 0.24). What the desk estimates well is the <em>size of the downside</em>.</li>
+        <li>Educational research tool, not investment advice. It never places orders.</li>
+      </ul>
+      <h2>Privacy</h2>
+      <p>Everything runs in your browser. Market data comes straight from Bitget's public API. If you connect an LLM, the key is stored only in this browser's localStorage and requests go directly from your browser to the provider you chose. Your journal stays in your browser.</p>
+      <h2>Code</h2>
+      <p>Everything is plain JavaScript you can read on this site: <a href="engine.js">engine.js</a> (analogs, replay, stress, verdict), <a href="parser.js">parser.js</a>, <a href="llm.js">llm.js</a> (prompts, grounding check, template memo), <a href="charts.js">charts.js</a>, <a href="app.js">app.js</a>. The walk-forward validation script (Node) is <a href="validate.js">validate.js</a>, and its raw results are in <a href="data/validation.json">data/validation.json</a>. Download everything as <a href="premortem-source.zip">premortem-source.zip</a>.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="llm-dlg">
+  <h3 style="margin:0 0 4px">Connect an LLM (optional)</h3>
+  <p class="sub" style="margin:0">Free-text parsing and the memo then come from the model. Numbers still come only from the engine, and the grounding check flags anything else. The key stays in this browser.</p>
+  <label for="llm-preset">Provider</label>
+  <select id="llm-preset"></select>
+  <label for="llm-base">Base URL</label><input id="llm-base" placeholder="https://…/v1">
+  <label for="llm-model">Model</label><input id="llm-model">
+  <label for="llm-key">API key</label><input id="llm-key" type="password" placeholder="sk-…">
+  <div class="row"><button class="btn-ghost" id="llm-clear" type="button">Disconnect</button><button class="btn-ghost" id="llm-cancel" type="button">Cancel</button><button class="primary" id="llm-save" type="button">Save</button></div>
+</dialog>
+
+
+<dialog id="pay-dlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <h3 style="margin:0">Unlock PreMortem Pro · TON Mainnet</h3>
+    <span class="tagx" style="color:var(--good);border-color:rgba(47,209,139,.4)">Non-Custodial</span>
+  </div>
+  <p class="sub" style="margin:6px 0 0">Pay directly in TON on Mainnet to unlock all 6 stress tests, complete pre-mortem memos, Markdown export, and unlimited custom trade analyses. Funds settle directly to the treasury wallet with on-chain verification.</p>
+  <div id="pay-plans" class="pay-plans"></div>
+  <div id="pay-order-box"><div class="loading">Preparing TON Mainnet order…</div></div>
+  <div id="pay-status" class="pay-status">Select a plan to generate a TON Mainnet payment order.</div>
+  <div class="row">
+    <button class="btn-ghost" id="pay-verify-btn" type="button">Verify Payment On-Chain</button>
+    <button class="btn-ghost" id="pay-close" type="button">Close</button>
+  </div>
+</dialog>
+
+<footer>PreMortem Pro · pre-trade stress test for 24/7 tokenized US stocks · TON Mainnet Treasury: <code>UQA_TtrfVDBciAkZFFEeflzRKDnKJIWpWV6Xwf_MoizIhcfq</code> · research tool, never places orders, not investment advice</footer>
+
+<script src="engine.js"></script>
+<script src="parser.js"></script>
+<script src="charts.js"></script>
+<script src="llm.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js" defer></script>
+<script src="qr.js"></script>
+<script src="pay.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
